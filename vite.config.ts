@@ -15,7 +15,7 @@ export default defineConfig(() => {
         registerType: 'autoUpdate',
         includeAssets: ['icon.svg', 'apple-touch-icon.png'],
         manifest: {
-          id: '/',
+          id: '/apskillswap/',
           name: 'SkillSwap — Learn Together',
           short_name: 'SkillSwap',
           description:
