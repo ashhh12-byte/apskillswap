@@ -16,8 +16,8 @@ export default defineConfig(() => {
         includeAssets: [
           'icon.svg',
           'apple-touch-icon.png',
-          'android-launchericon-192-192.png',
-          'android-launchericon-512-512.png',
+          'launchericon-192x192.png',
+          'launchericon-512x512.png',
         ],
         manifest: {
           id: '/apskillswap/',
@@ -32,19 +32,19 @@ export default defineConfig(() => {
           scope: '/apskillswap/',
           icons: [
             {
-              src: 'android-launchericon-192-192.png',
+              src: 'launchericon-192x192.png',
               sizes: '192x192',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: 'android-launchericon-512-512.png',
+              src: 'launchericon-512x512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: 'android-launchericon-512-512.png',
+              src: 'launchericon-512x512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable',
@@ -89,9 +89,6 @@ export default defineConfig(() => {
           type: 'module',
         },
       }),
-      // Copies src/assets into dist/ so root-relative URLs like
-      // "/src/assets/images/..." (e.g. generate_image output) still resolve
-      // in production builds. Do not remove.
       {
         name: 'copy-unbundled-src-assets',
         apply: 'build',
@@ -114,10 +111,7 @@ export default defineConfig(() => {
       },
     },
     server: {
-      // HMR is disabled in AI Studio via DISABLE_HMR env var.
-      // Do not modify—file watching is disabled to prevent flickering during agent edits.
       hmr: process.env.DISABLE_HMR !== 'true',
-      // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
     },
   };
