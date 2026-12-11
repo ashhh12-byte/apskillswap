@@ -1,0 +1,6 @@
+{
+  "name": "SkillSwap",
+  "description": "A peer-to-peer student skill exchange platform with C-program matching integration.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

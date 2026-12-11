@@ -1,0 +1,233 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Read-only connection health check document
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidStudentProfile(data) {
+      return data.keys().hasAll([
+          'ownerUid',
+          'numericId',
+          'name',
+          'teach',
+          'learn',
+          'isPublic',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid',
+          'numericId',
+          'name',
+          'teach',
+          'learn',
+          'isPublic',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.ownerUid)
+        && data.ownerUid == request.auth.uid
+        && data.numericId is int
+        && data.numericId >= 1
+        && data.numericId <= 999999999
+        && data.name is string
+        && data.name.trim().size() >= 1
+        && data.name.size() <= 60
+        && data.teach is string
+        && data.teach.trim().size() >= 1
+        && data.teach.size() <= 300
+        && data.learn is string
+        && data.learn.trim().size() >= 1
+        && data.learn.size() <= 300
+        && data.isPublic is bool
+        && data.isPublic == true
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateContact(data) {
+      return data.keys().hasAll(['ownerUid', 'email', 'updatedAt'])
+        && data.keys().hasOnly(['ownerUid', 'email', 'updatedAt'])
+        && isValidId(data.ownerUid)
+        && data.ownerUid == request.auth.uid
+        && data.email is string
+        && data.email.size() <= 100
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidExchangeRequest(data) {
+      return data.keys().hasAll([
+          'fromUid',
+          'toUid',
+          'fromName',
+          'toName',
+          'offer',
+          'want',
+          'status',
+          'participants',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'fromUid',
+          'toUid',
+          'fromName',
+          'toName',
+          'offer',
+          'want',
+          'status',
+          'participants',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.fromUid)
+        && isValidId(data.toUid)
+        && data.fromUid != data.toUid
+        && data.fromName is string
+        && data.fromName.trim().size() >= 1
+        && data.fromName.size() <= 60
+        && data.toName is string
+        && data.toName.trim().size() >= 1
+        && data.toName.size() <= 60
+        && data.offer is string
+        && data.offer.trim().size() >= 1
+        && data.offer.size() <= 100
+        && data.want is string
+        && data.want.trim().size() >= 1
+        && data.want.size() <= 100
+        && data.status is string
+        && (data.status == 'Pending' || data.status == 'Accepted' || data.status == 'Rejected')
+        && data.participants is list
+        && data.participants.size() == 2
+        && data.participants[0] is string
+        && data.participants[1] is string
+        && data.participants[0] == data.fromUid
+        && data.participants[1] == data.toUid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Public student skill profiles (no PII stored here)
+    match /students/{studentId} {
+      allow get: if isVerified() && isValidId(studentId) && existing().isPublic == true;
+      allow list: if isVerified() && existing().isPublic == true;
+
+      allow create: if isVerified()
+        && isValidId(studentId)
+        && studentId == request.auth.uid
+        && isValidStudentProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(studentId)
+        && studentId == request.auth.uid
+        && isValidStudentProfile(incoming())
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().numericId == existing().numericId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'teach', 'learn', 'updatedAt']);
+
+      allow delete: if isVerified()
+        && isValidId(studentId)
+        && studentId == request.auth.uid
+        && existing().ownerUid == request.auth.uid;
+    }
+
+    // Isolated PII contact details
+    match /users/{userId}/private/contact {
+      allow get: if isVerified() && isValidId(userId) && userId == request.auth.uid;
+      allow list: if false;
+
+      allow create: if isVerified()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidPrivateContact(incoming())
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidPrivateContact(incoming())
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt']);
+
+      allow delete: if isVerified() && isValidId(userId) && userId == request.auth.uid;
+    }
+
+    // Peer-to-peer skill exchange requests
+    match /requests/{requestId} {
+      allow get: if isVerified()
+        && isValidId(requestId)
+        && (request.auth.uid == existing().fromUid || request.auth.uid == existing().toUid);
+
+      allow list: if isVerified()
+        && request.auth.uid in existing().participants;
+
+      allow create: if isVerified()
+        && isValidId(requestId)
+        && isValidExchangeRequest(incoming())
+        && incoming().fromUid == request.auth.uid
+        && incoming().status == 'Pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/students/$(incoming().fromUid))
+        && exists(/databases/$(database)/documents/students/$(incoming().toUid));
+
+      allow update: if isVerified()
+        && isValidId(requestId)
+        && isValidExchangeRequest(incoming())
+        && existing().status == 'Pending'
+        && incoming().fromUid == existing().fromUid
+        && incoming().toUid == existing().toUid
+        && incoming().fromName == existing().fromName
+        && incoming().toName == existing().toName
+        && incoming().offer == existing().offer
+        && incoming().want == existing().want
+        && incoming().participants == existing().participants
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          request.auth.uid == existing().toUid
+          && (incoming().status == 'Accepted' || incoming().status == 'Rejected')
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        );
+
+      allow delete: if isVerified()
+        && isValidId(requestId)
+        && request.auth.uid == existing().fromUid
+        && existing().status == 'Pending';
+    }
+  }
+}

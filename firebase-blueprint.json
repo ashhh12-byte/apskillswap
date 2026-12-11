@@ -1,0 +1,180 @@
+{
+  "entities": {
+    "StudentProfile": {
+      "title": "StudentProfile",
+      "description": "Public student skill-exchange profile stored in Firestore without PII.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the student who owns this profile."
+        },
+        "numericId": {
+          "type": "integer",
+          "description": "Stable positive integer ID used for C matcher export/import."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Student display name."
+        },
+        "teach": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "description": "Comma-separated skills the student can teach."
+        },
+        "learn": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "description": "Comma-separated skills the student wants to learn."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Whether the profile is visible in the student skill directory."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated."
+        }
+      },
+      "required": [
+        "ownerUid",
+        "numericId",
+        "name",
+        "teach",
+        "learn",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PrivateContact": {
+      "title": "PrivateContact",
+      "description": "Private optional contact email isolated from public student directory reads.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "email": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100,
+          "description": "Optional student contact email."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when contact info was last updated."
+        }
+      },
+      "required": ["ownerUid", "email", "updatedAt"]
+    },
+    "ExchangeRequest": {
+      "title": "ExchangeRequest",
+      "description": "Peer-to-peer skill exchange request between two students.",
+      "type": "object",
+      "properties": {
+        "fromUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the student sending the request."
+        },
+        "toUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the student receiving the request."
+        },
+        "fromName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Display name of the sender."
+        },
+        "toName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Display name of the recipient."
+        },
+        "offer": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Skill offered by the sender."
+        },
+        "want": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Skill requested from the recipient."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Pending", "Accepted", "Rejected"],
+          "description": "Current status of the exchange request."
+        },
+        "participants": {
+          "type": "array",
+          "description": "Exactly two participant UIDs [fromUid, toUid]."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when request was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when request was last updated."
+        }
+      },
+      "required": [
+        "fromUid",
+        "toUid",
+        "fromName",
+        "toName",
+        "offer",
+        "want",
+        "status",
+        "participants",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/students/{studentId}": {
+      "schema": { "$ref": "#/entities/StudentProfile" },
+      "description": "Public student skill directory keyed by Firebase Auth UID (no PII)."
+    },
+    "/users/{userId}/private/contact": {
+      "schema": { "$ref": "#/entities/PrivateContact" },
+      "description": "Private user contact email accessible only to the owning user."
+    },
+    "/requests/{requestId}": {
+      "schema": { "$ref": "#/entities/ExchangeRequest" },
+      "description": "Skill exchange requests visible and mutable only by participating students."
+    }
+  }
+}
