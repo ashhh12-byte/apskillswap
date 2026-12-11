@@ -13,7 +13,12 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['icon.svg', 'apple-touch-icon.png'],
+        includeAssets: [
+          'icon.svg',
+          'apple-touch-icon.png',
+          'android-launchericon-192-192.png',
+          'android-launchericon-512-512.png',
+        ],
         manifest: {
           id: '/apskillswap/',
           name: 'SkillSwap — Learn Together',
@@ -23,23 +28,23 @@ export default defineConfig(() => {
           theme_color: '#173b32',
           background_color: '#f8f8f3',
           display: 'standalone',
-          start_url: '/',
-          scope: '/',
+          start_url: '/apskillswap/',
+          scope: '/apskillswap/',
           icons: [
             {
-              src: '/pwa-192x192.png',
+              src: 'android-launchericon-192-192.png',
               sizes: '192x192',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/pwa-512x512.png',
+              src: 'android-launchericon-512-512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/pwa-maskable-512x512.png',
+              src: 'android-launchericon-512-512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable',
